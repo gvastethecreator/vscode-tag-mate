@@ -29,7 +29,7 @@ Open an HTML file and run a **Tag Mate** command from the Command Palette. **Cha
 
 Tag Mate handles nested, custom, void, multiline, and mixed-case HTML tags. Unsafe or malformed operations stop without editing. No webview, telemetry, workspace scan, or automatic rename behavior.
 
-More details: [product contract](docs/PDR.md) · [parser design](docs/adr/001-html-parser-strategy.md) · [development](docs/development.md)
+More details: [parser design](docs/adr/001-html-parser-strategy.md) · [development](docs/development.md)
 
 ---
 
