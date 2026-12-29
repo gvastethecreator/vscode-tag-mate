@@ -95,10 +95,19 @@ async function run() {
     const refusalEditor = await openHtml("<div>safe</div>\n<img alt=\"private fixture\">");
     refusalEditor.selections = [cursor(refusalEditor.document, "div"), cursor(refusalEditor.document, "img")];
     const before = refusalEditor.document.getText();
+    let action;
+    vscode.window.showWarningMessage = async (message, offered) => {
+      refusal = message;
+      action = offered;
+      return offered;
+    };
     await vscode.commands.executeCommand("tagMate.changeTag");
     assert.equal(refusalEditor.document.getText(), before);
     assert.match(refusal, /Cursor 2, line 2, column 2/);
     assert.equal(refusal.includes("private fixture"), false);
+    assert.match(action, /^Go to (Tag|Cursor)$/);
+    assert.equal(refusalEditor.selections.length, 1);
+    assert.equal(refusalEditor.selection.start.line, 1);
   } finally {
     vscode.window.showInputBox = originalInput;
     vscode.window.showWarningMessage = originalWarning;

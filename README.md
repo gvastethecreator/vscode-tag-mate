@@ -25,6 +25,8 @@
 
 ## Use
 
+If a tag edit fails, use the action on the warning to jump to the opening tag or the affected cursor when available.
+
 Open an HTML file and run a **Tag Mate** command from the Command Palette. **Change Tag** is also available from the editor context menu.
 
 Tag Mate handles nested, custom, void, multiline, and mixed-case HTML tags. Unsafe or malformed operations stop without editing. No webview, telemetry, workspace scan, or automatic rename behavior.

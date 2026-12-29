@@ -22,9 +22,23 @@ const FAILURE_MESSAGES: Record<FailureReason, string> = {
   "void-transition": "This change would switch between void and paired element forms.",
 };
 
-function showFailure(reason: FailureReason, selectionIndex?: number, position?: vscode.Position): void {
-  const location = position ? ` Cursor ${(selectionIndex ?? 0) + 1}, line ${position.line + 1}, column ${position.character + 1}.` : "";
-  void vscode.window.showWarningMessage(FAILURE_MESSAGES[reason] + location);
+function showFailure(reason: FailureReason, editor?: vscode.TextEditor, selectionIndex = 0, tag?: OffsetRange): void {
+  const position = editor?.selections[selectionIndex]?.active;
+  const location = position ? ` Cursor ${selectionIndex + 1}, line ${position.line + 1}, column ${position.character + 1}.` : "";
+  const message = FAILURE_MESSAGES[reason] + location;
+  if (!editor || !position) {
+    void vscode.window.showWarningMessage(message);
+    return;
+  }
+  const { document } = editor;
+  const version = document.version;
+  const range = tag ? toVsCodeRange(document, tag) : new vscode.Range(position, position);
+  const action = tag ? "Go to Tag" : "Go to Cursor";
+  void vscode.window.showWarningMessage(message, action).then((choice) => {
+    if (choice !== action || document.isClosed || document.version !== version || vscode.window.activeTextEditor !== editor) return;
+    editor.selection = new vscode.Selection(range.start, range.end);
+    editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+  });
 }
 
 function activeHtmlEditor(): vscode.TextEditor | undefined {
@@ -40,9 +54,9 @@ function activeHtmlEditor(): vscode.TextEditor | undefined {
   return editor;
 }
 
-function unwrap<T>(result: CoreResult<T>, editor?: vscode.TextEditor, selectionIndex = 0): T | undefined {
+function unwrap<T>(result: CoreResult<T>, editor?: vscode.TextEditor, selectionIndex = 0, tag?: OffsetRange): T | undefined {
   if (!result.ok) {
-    showFailure(result.reason, selectionIndex, editor?.selections[selectionIndex]?.active);
+    showFailure(result.reason, editor, selectionIndex, tag);
     return undefined;
   }
   return result.value;
@@ -70,13 +84,13 @@ function planForPairs<T>(editor: vscode.TextEditor, pairs: readonly TagPair[], p
   if (result.ok) return result.value;
   for (let index = 0; index < pairs.length; index++) {
     const result = plan([pairs[index]!]);
-    if (!result.ok) return unwrap(result, editor, index);
+    if (!result.ok) return unwrap(result, editor, index, pairs[index]!.openingName);
   }
   let failureIndex = 0;
   for (let index = 1; index < pairs.length; index++) {
     if (pairs.slice(0, index).some((previous) => !rangesEqual(previous.full, pairs[index]!.full) && rangesOverlap(previous.full, pairs[index]!.full))) { failureIndex = index; break; }
   }
-  return unwrap(result, editor, failureIndex);
+  return unwrap(result, editor, failureIndex, pairs[failureIndex]?.openingName);
 }
 
 function toVsCodeRange(document: vscode.TextDocument, range: OffsetRange): vscode.Range {
@@ -143,6 +157,10 @@ export function registerTagMateCommands(context: vscode.ExtensionContext, cache:
         validateInput: validateHtmlTagName,
       });
       if (newName === undefined) return;
+      if (editor.document.version !== version || vscode.window.activeTextEditor !== editor) {
+        void vscode.window.showWarningMessage("The document changed. Run Change Tag again.");
+        return;
+      }
       const edits = planForPairs(editor, pairs, (targets) => planChangeTag(targets, newName));
       if (!edits) return;
       const restore = restoredSelections(editor.selections, editor.document, edits);
@@ -160,7 +178,7 @@ export function registerTagMateCommands(context: vscode.ExtensionContext, cache:
         if (!located) return;
         const destination = located.location === "opening" ? located.pair.closingName : located.pair.openingName;
         if (!destination) {
-          showFailure("missing-closing-tag", index, selection.active);
+          showFailure("missing-closing-tag", editor, index, located.pair.openingName);
           return;
         }
         const position = editor.document.positionAt(destination.start);
@@ -207,7 +225,7 @@ export function registerTagMateCommands(context: vscode.ExtensionContext, cache:
       if (!parsed) return;
       const unbalanced = ranges.findIndex((range) => !parsed.canWrap(range));
       if (unbalanced !== -1) {
-        showFailure("unbalanced-selection", unbalanced, editor.selections[unbalanced]?.active);
+        showFailure("unbalanced-selection", editor, unbalanced);
         return;
       }
       const version = editor.document.version;
