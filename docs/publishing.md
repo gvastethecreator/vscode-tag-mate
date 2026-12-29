@@ -4,8 +4,6 @@ Extension id: `gvastethecreator.tag-mate`.
 
 Publishing is an operator action. Building a VSIX does not authorize a tag, a GitHub Release, or a registry upload.
 
-The **Release** workflow starts from **Actions → Release → Run workflow**. Default input `artifact-only` does not publish.
-
 ## Candidate
 
 ```powershell
@@ -24,25 +22,25 @@ Output: `tag-mate.vsix` (gitignored).
 
 ## GitHub Actions
 
-1. Run **Release** with `artifact-only` from `main`.
-2. After approval, run one of `github-release`, `vscode-marketplace`, or `open-vsx`.
-3. Run one registry at a time.
+Publish to Marketplace only. A push to `main` runs CI. Start **Actions → Release** on `main` for an approved candidate.
 
-Environments `github-release`, `vscode-marketplace`, and `open-vsx` accept `main` only. Do not store `VSCE_PAT` or `OVSX_PAT` until the owner asks to publish.
+| Input | What runs |
+| --- | --- |
+| `artifact-only` (default) | Build and test the VSIX. Download `tag-mate-candidate` and check its SHA-256 before approval. |
+| `github-release` | After approval, use the candidate for this commit or build if none exists. Create the GitHub release once and sync the stores in the same job. |
+| `sync-stores` | Download the existing GitHub release and publish only missing versions. |
+| `verify-stores` | Compare each public VSIX with the GitHub download. No uploads. |
+| `verify-access` | Verify the same downloads and exchange the GitHub identity with each store. No uploads. |
 
-## Manual fallback
+Publishing a stable GitHub release from a draft also triggers the sync. Attach the original VSIX, its `.sha256` file and `release-artifact.json` before publishing. The `vX.Y.Z` tag must point to the candidate commit on `main`. A draft or prerelease does not publish to stores.
 
-1. Open https://marketplace.visualstudio.com/manage
-2. Sign in with the Microsoft account that owns publisher `gvastethecreator`
-3. Choose **New extension** → **Visual Studio Code** → upload the verified VSIX
+A matching version is a successful no-op. A different checksum, an unknown listing or a registry error fails the job. Resolve the cause before running `sync-stores`. Never move a tag or replace published files.
 
-Open VSX:
+### Trusted publishing
 
-```powershell
-pnpm exec ovsx publish .\tag-mate.vsix -p $env:OVSX_PAT
-```
+Register `gvastethecreator` as the GitHub owner, `vscode-tag-mate` as the repository, `release.yml` as the workflow and `github-release` as the environment in [Marketplace → Trusted Publishing](https://marketplace.visualstudio.com/manage/publishers/gvastethecreator). There is no Open VSX listing for this extension.
 
-Never place a PAT in a command, an issue, a log, or a document.
+Limit the `github-release` environment to the `main` branch and `v*.*.*` release tags. Run `verify-access` after setup. The workflow uses short-lived OIDC credentials. It needs no personal tokens.
 
 ## Rollback
 
