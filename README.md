@@ -5,6 +5,8 @@
 
 **Change, match, wrap, and remove paired HTML tags.**
 
+[Try the interactive demo](https://tag-mate.gvaste.dev/)
+
 <p align="center">
   <a href="https://github.com/gvastethecreator/vscode-tag-mate/releases"><img alt="Release" src="https://shieldcn.dev/github/gvastethecreator/vscode-tag-mate/release.png?size=xs&color=111111" /></a>
   <a href="https://marketplace.visualstudio.com/items?itemName=gvastethecreator.tag-mate"><img alt="VS Code Marketplace" src="https://shieldcn.dev/badge/vscode-marketplace-abcde3.png?size=xs&logo=ri%3ATbBrandVscode&color=111111" /></a>

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.2.0] - 2026-12-29
 
 - If a tag edit fails, use the action on the warning to jump to the opening tag or the affected cursor when available.
 - Updated the extension icon to match the Color My Workspaces palette.
